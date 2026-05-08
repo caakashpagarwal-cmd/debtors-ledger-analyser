@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Debtors Ledger Analyzer Pro v3.0 — CA Akash Agarwal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Lora:wght@400;500;600;700&family=Source+Sans+3:wght@300;400;500;600;700&display=swap');
+:root{
+  --navy:#1a2744;--navy-light:#2a3d5e;--gold:#c8a45a;--gold-light:#e8d5a0;--gold-dark:#9e7e3a;
+  --bg:#f8f6f1;--card:#fff;--text:#2c2c2c;--text-light:#6b6b6b;--border:#e5e0d5;
+  --green:#2e7d5b;--green-light:#e8f5ee;--red:#b53838;--red-light:#fce8e8;
+  --amber:#d4860a;--amber-light:#fef3e0;--blue:#2563eb;--blue-light:#eff6ff;
+  --orange:#d97706;--orange-light:#fed7aa;--purple:#9333ea;--purple-light:#f3e8ff;
+  --shadow:0 2px 12px rgba(26,39,68,.08);--shadow-lg:0 8px 32px rgba(26,39,68,.12)
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Source Sans 3',sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+.header{background:linear-gradient(135deg,#fcfaf5,#f5f0e4);color:var(--navy);padding:18px 32px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--gold);position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(200,164,90,.12)}
+.header-left h1{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:700;color:var(--navy)}
+.header-left .subtitle{font-size:.78rem;color:var(--text-light);margin-top:1px}
+.header-right{text-align:right}
+.header-right .ca-name{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:700;color:var(--navy)}
+.header-right .ca-mobile{font-size:.8rem;color:var(--gold-dark);font-weight:600;margin-top:1px}
+.header-right .firm{font-family:'Lora',serif;font-size:.78rem;color:var(--text-light);font-weight:500;margin-top:1px}
+.import-section{max-width:1400px;margin:24px auto;padding:0 24px}
+.import-card{background:var(--card);border-radius:12px;padding:28px 32px;box-shadow:var(--shadow);border:1px solid var(--border)}
+.import-card h2{font-family:'Cormorant Garamond',serif;font-size:1.3rem;color:var(--navy);margin-bottom:16px}
+.file-drop{border:2px dashed var(--border);border-radius:10px;padding:28px 24px;text-align:center;cursor:pointer;transition:all .3s;background:var(--bg);position:relative;max-width:480px}
+.file-drop:hover,.file-drop.dragover{border-color:var(--gold);background:rgba(200,164,90,.05)}
+.file-drop.loaded{border-color:var(--green);background:var(--green-light)}
+.file-drop .icon{font-size:2.5rem;margin-bottom:10px}
+.file-drop .label{font-weight:600;font-size:1rem;color:var(--navy)}
+.file-drop .hint{font-size:.73rem;color:var(--text-light);margin-top:6px}
+.file-drop .status{font-size:.75rem;color:var(--green);font-weight:600;margin-top:8px;display:none}
+.file-drop input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.analyze-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:20px}
+.btn{border:none;padding:11px 28px;border-radius:8px;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .3s;font-family:'Source Sans 3',sans-serif}
+.btn-analyze{background:linear-gradient(135deg,var(--navy-light),var(--navy));color:#fff}
+.btn-analyze:hover{transform:translateY(-1px);box-shadow:var(--shadow-lg)}
+.btn-analyze:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-export{background:var(--gold);color:#fff;border:none;padding:9px 20px;font-size:.82rem}
+.btn-export:hover{background:var(--gold-dark)}
+.progress-bar{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;display:none}
+.progress-bar .fill{height:100%;background:linear-gradient(90deg,var(--navy-light),var(--navy));border-radius:3px;width:0;transition:width .3s}
+.progress-text{font-size:.8rem;color:var(--text-light);display:none}
+.cutoff-input{display:flex;gap:8px;align-items:center;margin-top:14px;padding:12px;background:var(--bg);border-radius:8px}
+.cutoff-input label{font-size:.82rem;font-weight:600;color:var(--navy)}
+.export-row{max-width:1400px;margin:0 auto 12px;padding:0 24px;display:none;gap:10px;align-items:center;flex-wrap:wrap}
+.tabs-container{max-width:1400px;margin:0 auto;padding:0 24px;display:none}
+.tabs{display:flex;gap:4px;background:var(--card);border-radius:10px 10px 0 0;padding:6px 6px 0;border:1px solid var(--border);border-bottom:none;overflow-x:auto}
+.tab{padding:10px 20px;border:none;background:0 0;cursor:pointer;font-family:'Source Sans 3',sans-serif;font-size:.85rem;font-weight:500;color:var(--text-light);border-radius:8px 8px 0 0;transition:all .2s;white-space:nowrap}
+.tab:hover{color:var(--navy);background:rgba(26,39,68,.04)}
+.tab.active{background:var(--bg);color:var(--navy);font-weight:700;box-shadow:0 -2px 0 var(--navy) inset}
+.tab-content{background:var(--card);border:1px solid var(--border);border-top:2px solid var(--navy);border-radius:0 0 12px 12px;padding:28px;box-shadow:var(--shadow);margin-bottom:32px;min-height:400px}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:24px}
+.kpi{background:var(--bg);border-radius:10px;padding:16px 18px;border-left:4px solid var(--navy)}
+.kpi.green{border-left-color:var(--green)}
+.kpi.red{border-left-color:var(--red)}
+.kpi.blue{border-left-color:var(--blue)}
+.kpi.amber{border-left-color:var(--amber)}
+.kpi.orange{border-left-color:var(--orange)}
+.kpi.purple{border-left-color:var(--purple)}
+.kpi .kpi-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.8px;color:var(--text-light);font-weight:600}
+.kpi .kpi-value{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:700;color:var(--navy);margin-top:2px}
+.kpi .kpi-sub{font-size:.72rem;color:var(--text-light);margin-top:2px}
+.kpi.clickable{cursor:pointer;transition:all .2s}
+.kpi.clickable:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+.kpi.clickable.selected{outline:2px solid var(--navy);box-shadow:var(--shadow-lg)}
+.table-wrap{overflow-x:auto;margin-top:16px;border-radius:8px;border:1px solid var(--border);max-height:600px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+th{background:var(--navy);color:#fff;padding:10px 12px;text-align:left;font-weight:600;position:sticky;top:0;white-space:nowrap;cursor:pointer;z-index:5}
+th:hover{background:var(--navy-light)}
+td{padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+tr:hover td{background:rgba(26,39,68,.04)}
+tr.total-row td{background:var(--bg);font-weight:700;border-top:2px solid var(--navy)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.72rem;font-weight:600}
+.badge-green{background:var(--green-light);color:var(--green)}
+.badge-red{background:var(--red-light);color:var(--red)}
+.badge-amber{background:var(--amber-light);color:var(--amber)}
+.badge-blue{background:var(--blue-light);color:var(--blue)}
+.badge-orange{background:var(--orange-light);color:var(--orange)}
+.badge-purple{background:var(--purple-light);color:var(--purple)}
+.section-title{font-family:'Cormorant Garamond',serif;font-size:1.15rem;color:var(--navy);font-weight:600;margin:24px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.section-title:first-child{margin-top:0}
+.filter-row{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+input[type="text"],input[type="number"],input[type="date"],select{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-family:'Source Sans 3',sans-serif;font-size:.82rem}
+input[type="text"]:focus,input[type="number"]:focus,select:focus,input[type="date"]:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 2px rgba(200,164,90,.1)}
+.btn-sm{padding:6px 12px;border:1px solid var(--border);border-radius:6px;background:var(--card);cursor:pointer;font-size:.75rem;font-weight:600;transition:all .2s}
+.btn-sm:hover{background:var(--bg);border-color:var(--navy)}
+.btn-sm.gold{background:var(--gold);color:#fff;border-color:var(--gold)}
+.btn-sm.gold:hover{background:var(--gold-dark);border-color:var(--gold-dark)}
+.btn-sm.clear:disabled{opacity:.5;cursor:not-allowed}
+.warning-box{background:var(--amber-light);border-left:4px solid var(--amber);padding:12px 14px;border-radius:6px;margin-bottom:16px;font-size:.82rem}
+.info-box{background:var(--blue-light);border-left:4px solid var(--blue);padding:12px 14px;border-radius:6px;margin-bottom:16px;font-size:.82rem}
+.success-box{background:var(--green-light);border-left:4px solid var(--green);padding:12px 14px;border-radius:6px;margin-bottom:16px;font-size:.82rem}
+.aging-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}
+.aging-cell{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;cursor:pointer;transition:all .2s}
+.aging-cell:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+.aging-cell.selected{outline:2px solid var(--navy)}
+.aging-cell .aging-label{font-size:.7rem;text-transform:uppercase;color:var(--text-light);font-weight:600;margin-bottom:4px}
+.aging-cell .aging-value{font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:700;color:var(--navy)}
+.aging-cell .aging-pct{font-size:.72rem;color:var(--text-light);margin-top:2px}
+.reconciliation-check{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg);border-radius:6px;margin-bottom:8px;font-size:.82rem}
+.reconciliation-check .status-icon{font-size:1.2rem;width:30px}
+.reconciliation-check .check-text{flex:1}
+.reconciliation-check .check-value{font-weight:700;color:var(--navy)}
+.reconciliation-check.pass{border-left:4px solid var(--green)}
+.reconciliation-check.warn{border-left:4px solid var(--amber)}
+.reconciliation-check.fail{border-left:4px solid var(--red)}
+.party-detail-card{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;margin-top:12px}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Debtors Ledger Analyzer Pro <span style="font-size:.7rem;color:var(--gold-dark);font-weight:600;letter-spacing:1px">v3.0</span></h1>
+    <div class="subtitle">Tally Ledger Format · Aging · Ind AS 109 · SA 5</div>
+  </div>
+  <div class="header-right">
+    <div class="ca-name">CA Akash Agarwal</div>
+    <div class="ca-mobile">8799999935</div>
+    <div class="firm">Maars & Associates, Chartered Accountants</div>
+  </div>
+</div>
+
+<div class="import-section">
+  <div class="import-card">
+    <h2>📊 Import Debtors Ledger (Tally Excel Export)</h2>
+    <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+      <div class="file-drop" id="dropLedger" style="flex:0 0 380px">
+        <div class="icon">📁</div>
+        <div class="label">Drop Tally Excel File Here</div>
+        <div class="hint">Or click to browse — .xlsx, .xls</div>
+        <input type="file" accept=".xlsx,.xls">
+        <div class="status">✓ File loaded</div>
+      </div>
+      <div style="flex:1;min-width:300px">
+        <div class="info-box">
+          <strong>📋 Tool Capabilities:</strong><br>
+          ✓ Parses native Tally ledger export format (Date, Particulars, Vch Type, Debit, Credit, Balance)<br>
+          ✓ Tracks Sales, Receipts, Credit Notes, Debit Notes, Journal entries<br>
+          ✓ FIFO-based aging schedule from invoice dates<br>
+          ✓ Weighted-average DSO calculation<br>
+          ✓ Ind AS 109 ECL provisioning matrix<br>
+          ✓ Auto-reconciliation: Opening + Sales − Receipts ± Adj = Closing
+        </div>
+      </div>
+    </div>
+    <div class="cutoff-input">
+      <label>Reporting Cut-off Date:</label>
+      <input type="date" id="cutoffDate">
+      <span style="font-size:.78rem;color:var(--text-light)">Used for aging calculation. Defaults to last transaction date in file.</span>
+    </div>
+    <div class="analyze-row">
+      <button class="btn btn-analyze" onclick="analyzeData()">▶ Analyze Ledger</button>
+      <div class="progress-bar"><div class="fill"></div></div>
+      <div class="progress-text">Processing...</div>
+    </div>
+  </div>
+</div>
+
+<div class="export-row">
+  <button class="btn btn-export" onclick="exportFullReport()">⬇ Master Excel Report</button>
+  <button class="btn btn-export" onclick="exportReconciliation()">⬇ Reconciliation</button>
+  <button class="btn btn-export" onclick="exportAging()">⬇ Aging Schedule</button>
+  <button class="btn btn-export" onclick="exportRiskParties()">⬇ Risk Parties</button>
+  <button class="btn btn-export" onclick="exportECL()">⬇ ECL Provision</button>
+</div>
+
+<div class="tabs-container">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab(event,'summary')">Summary</button>
+    <button class="tab" onclick="switchTab(event,'reconciliation')">Reconciliation</button>
+    <button class="tab" onclick="switchTab(event,'aging')">Aging Schedule</button>
+    <button class="tab" onclick="switchTab(event,'risk')">Risk & Ind AS 109</button>
+    <button class="tab" onclick="switchTab(event,'collection')">Collection Analysis</button>
+    <button class="tab" onclick="switchTab(event,'parties')">All Parties</button>
+    <button class="tab" onclick="switchTab(event,'alerts')">Red Flags</button>
+  </div>
+
+  <div class="tab-content">
+    <div id="summary" class="tab-panel active">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;color:var(--navy);margin-bottom:16px">Executive Summary</h2>
+      <div id="summaryContent"></div>
+    </div>
+
+    <div id="reconciliation" class="tab-panel">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;color:var(--navy);margin-bottom:16px">Ledger Reconciliation (SA 5)</h2>
+      <div id="reconcileContent"></div>
+    </div>
+
+    <div id="aging" class="tab-panel">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;color:var(--navy);margin-bottom:16px">Aging Schedule</h2>
+      <div id="agingContent"></div>
+    </div>
+
+    <div id="risk" class="tab-panel">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;color:var(--navy);margin-bottom:16px">Risk Assessment & ECL Provisioning (Ind AS 109)</h2>
+      <div id="riskContent"></div>
+    </div>
+
+    <div id="collection" class="tab-panel">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;color:var(--navy);margin-bottom:16px">Collection Performance</h2>
+      <div id="collectionContent"></div>
+    </div>
+
+    <div id="parties" class="tab-panel">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;color:var(--navy);margin-bottom:16px">All Parties — Detailed View</h2>
+      <div id="partiesContent"></div>
+    </div>
+
+    <div id="alerts" class="tab-panel">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;color:var(--navy);margin-bottom:16px">Red Flags & Risk Alerts</h2>
+      <div id="alertsContent"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== UTILITIES ==========
+const fmt=(v)=>{if(v===null||v===undefined||isNaN(v))return '—';const n=Number(v);return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:0}).format(n)};
+const fmtCr=(v)=>{if(!v)return '₹0';const cr=v/10000000;if(Math.abs(cr)>=1)return '₹'+cr.toFixed(2)+' Cr';const lk=v/100000;if(Math.abs(lk)>=1)return '₹'+lk.toFixed(2)+' L';return fmt(v)};
+const pc=(v)=>{if(v===null||v===undefined||isNaN(v))return '—';return (Math.round((v||0)*10)/10)+'%'};
+const num=(v)=>{if(v===null||v===undefined||isNaN(v))return 0;return Number(v)||0};
+
+// Excel serial to JS date
+function excelDateToJS(serial){
+  if(serial instanceof Date)return serial;
+  if(typeof serial!=='number')return null;
+  const utcDays=Math.floor(serial-25569);
+  const utcValue=utcDays*86400;
+  const dateInfo=new Date(utcValue*1000);
+  return new Date(dateInfo.getFullYear(),dateInfo.getMonth(),dateInfo.getDate());
+}
+
+function dateDiff(d1,d2){
+  if(!d1||!d2)return null;
+  return Math.floor((d2-d1)/(1000*60*60*24));
+}
+
+function fmtDate(d){
+  if(!d)return '—';
+  return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'});
+}
+
+function switchTab(ev,t){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById(t)?.classList.add('active');
+  if(ev&&ev.target)ev.target.classList.add('active');
+}
+
+// ========== TALLY PARSER ==========
+function parseTallyLedger(rows){
+  const parties=[];
+  let current=null;
+  let inParty=false;
+  let allDates=[];
+
+  for(let i=0;i<rows.length;i++){
+    const row=rows[i];
+    if(!row||row.length===0)continue;
+    
+    const c0=row[0]!==undefined&&row[0]!==null?row[0]:'';
+    const c1=row[1]!==undefined&&row[1]!==null?row[1]:'';
+    const c2=row[2]!==undefined&&row[2]!==null?row[2]:'';
+    const c3=row[3]!==undefined&&row[3]!==null?row[3]:'';
+    const c5=num(row[5]);
+    const c6=num(row[6]);
+    
+    const c0Str=String(c0).trim();
+    const c1Str=String(c1).trim();
+    const c2Str=String(c2).trim();
+    const c3Str=String(c3).trim();
+    
+    // New party detection
+    if(c0Str==='Ledger:'){
+      if(current&&current.name)parties.push(current);
+      current={
+        name:c1Str,
+        opening:0,
+        sales:0,
+        receipts:0,
+        closing:0,
+        salesCount:0,
+        receiptCount:0,
+        creditNotes:0,
+        debitNotes:0,
+        adjustments:0,
+        firstSaleDate:null,
+        lastSaleDate:null,
+        lastReceiptDate:null,
+        firstTxnDate:null,
+        salesTxns:[],
+        receiptTxns:[],
+        invoices:[]
+      };
+      inParty=true;
+      continue;
+    }
+    
+    if(!inParty||!current)continue;
+    
+    // Skip header row
+    if(c0Str==='Date'&&c1Str==='Particulars')continue;
+    
+    // Convert date
+    let txnDate=null;
+    if(c0 instanceof Date)txnDate=c0;
+    else if(typeof c0==='number'&&c0>10000)txnDate=excelDateToJS(c0);
+    
+    // Opening Balance
+    if(c2Str.toLowerCase()==='opening balance'){
+      if(c1Str==='Cr')current.opening=c5;
+      else if(c1Str==='Dr')current.opening=-c6;
+      continue;
+    }
+    
+    // Closing Balance — handle multiple Tally formats
+    if(c2Str.toLowerCase()==='closing balance'){
+      // Standard format: amount in Debit (col 5) or Credit (col 6)
+      if(c1Str==='Dr'){
+        if(c6>0)current.closing=c6;
+        else if(typeof c3==='number'&&c3>0)current.closing=c3;
+        else if(c5>0)current.closing=c5;
+      }
+      else if(c1Str==='Cr'){
+        // Cr balance = customer has credit (advance / we owe them) - NEGATIVE for debtor
+        let cAmt=0;
+        if(c5>0)cAmt=c5;
+        else if(typeof c3==='number'&&c3>0)cAmt=c3;
+        else if(c6>0)cAmt=c6;
+        current.closing=-cAmt;
+      }
+      inParty=false;
+      continue;
+    }
+    
+    // Transactions by Vch Type
+    if(c3Str==='Sales'){
+      const amt=c5;
+      if(amt>0){
+        current.sales+=amt;
+        current.salesCount++;
+        if(txnDate){
+          current.salesTxns.push({date:txnDate,amount:amt,vchNo:String(row[4]||'')});
+          current.invoices.push({date:txnDate,amount:amt,remaining:amt});
+          if(!current.firstSaleDate||txnDate<current.firstSaleDate)current.firstSaleDate=txnDate;
+          if(!current.lastSaleDate||txnDate>current.lastSaleDate)current.lastSaleDate=txnDate;
+          allDates.push(txnDate);
+        }
+      }
+    }
+    else if(c3Str==='Receipt'){
+      const amt=c6;
+      if(amt>0){
+        current.receipts+=amt;
+        current.receiptCount++;
+        if(txnDate){
+          current.receiptTxns.push({date:txnDate,amount:amt});
+          if(!current.lastReceiptDate||txnDate>current.lastReceiptDate)current.lastReceiptDate=txnDate;
+          allDates.push(txnDate);
+        }
+      }
+    }
+    else if(c3Str==='Credit Note'){
+      current.creditNotes+=c6;
+    }
+    else if(c3Str==='Debit Note'){
+      current.debitNotes+=c5;
+    }
+    else if(c3Str==='Journal'||c3Str==='Journal N'||c3Str==='Payment'||c3Str==='Purchase'||c3Str==='Journal (Branch)'){
+      current.adjustments+=(c5-c6);
+    }
+  }
+  
+  if(current&&current.name)parties.push(current);
+  
+  // Determine cut-off date
+  let cutoff=null;
+  if(allDates.length>0){
+    cutoff=new Date(Math.max(...allDates.map(d=>d.getTime())));
+  }
+  
+  return {parties,cutoff};
+}
+
+// ========== FIFO AGING ALLOCATION ==========
+function computeFIFOAging(party,cutoffDate){
+  // Apply receipts to oldest invoices first (FIFO)
+  // 1. Reduce invoices by opening receipts (assume opening is from older period)
+  let invoices=party.invoices.map(inv=>({...inv,remaining:inv.amount}));
+  
+  // Sort invoices oldest first
+  invoices.sort((a,b)=>a.date-b.date);
+  
+  // Adjustments to consider: Receipts reduce, Credit Notes reduce, Debit Notes increase
+  // Net "applied to current sales" = max(0, receipts + creditNotes - opening - debitNotes)
+  let netApplied=party.receipts+party.creditNotes-party.debitNotes-party.adjustments;
+  // Subtract opening clearance first
+  let appliedToOpening=Math.min(party.opening,Math.max(0,netApplied));
+  let appliedToCurrent=Math.max(0,netApplied-appliedToOpening);
+  
+  // Apply to invoices FIFO
+  let remainingApplied=appliedToCurrent;
+  for(let inv of invoices){
+    if(remainingApplied<=0)break;
+    const apply=Math.min(remainingApplied,inv.remaining);
+    inv.remaining-=apply;
+    remainingApplied-=apply;
+  }
+  
+  // Calculate aging buckets based on remaining invoices
+  const buckets={
+    current:{label:'0-30',amount:0,count:0},
+    b3060:{label:'31-60',amount:0,count:0},
+    b6090:{label:'61-90',amount:0,count:0},
+    b90120:{label:'91-120',amount:0,count:0},
+    b120180:{label:'121-180',amount:0,count:0},
+    b180365:{label:'181-365',amount:0,count:0},
+    over365:{label:'>365',amount:0,count:0}
+  };
+  
+  // Remaining opening balance (assume aged > 365 days)
+  const openingRemaining=party.opening-appliedToOpening;
+  if(openingRemaining>0.5){
+    buckets.over365.amount+=openingRemaining;
+  }
+  
+  for(let inv of invoices){
+    if(inv.remaining<=0.5)continue;
+    const days=dateDiff(inv.date,cutoffDate);
+    if(days<=30){buckets.current.amount+=inv.remaining;buckets.current.count++}
+    else if(days<=60){buckets.b3060.amount+=inv.remaining;buckets.b3060.count++}
+    else if(days<=90){buckets.b6090.amount+=inv.remaining;buckets.b6090.count++}
+    else if(days<=120){buckets.b90120.amount+=inv.remaining;buckets.b90120.count++}
+    else if(days<=180){buckets.b120180.amount+=inv.remaining;buckets.b120180.count++}
+    else if(days<=365){buckets.b180365.amount+=inv.remaining;buckets.b180365.count++}
+    else{buckets.over365.amount+=inv.remaining;buckets.over365.count++}
+  }
+  
+  // Calculate max overdue days
+  let maxOverdueDays=0;
+  for(let inv of invoices){
+    if(inv.remaining>0.5){
+      const days=dateDiff(inv.date,cutoffDate);
+      if(days>maxOverdueDays)maxOverdueDays=days;
+    }
+  }
+  if(openingRemaining>0.5)maxOverdueDays=Math.max(maxOverdueDays,400);
+  
+  return {buckets,maxOverdueDays,outstandingAmount:Object.values(buckets).reduce((s,b)=>s+b.amount,0)};
+}
+
+// ========== WEIGHTED DSO ==========
+function computeWeightedDSO(party,cutoffDate){
+  if(party.salesTxns.length===0)return null;
+  let weightedSum=0,totalWeight=0;
+  for(const sale of party.salesTxns){
+    const days=dateDiff(sale.date,cutoffDate);
+    weightedSum+=sale.amount*days;
+    totalWeight+=sale.amount;
+  }
+  if(totalWeight===0)return null;
+  return Math.round(weightedSum/totalWeight);
+}
+
+// ========== ECL PROVISIONING (Ind AS 109) ==========
+function computeECL(party,fifoResult){
+  // Standard provision matrix (industry-typical)
+  const eclMatrix={
+    current:0,        // 0-30: 0%
+    b3060:0.005,      // 31-60: 0.5%
+    b6090:0.02,       // 61-90: 2%
+    b90120:0.05,      // 91-120: 5%
+    b120180:0.15,     // 121-180: 15%
+    b180365:0.50,     // 181-365: 50%
+    over365:1.00      // >365: 100%
+  };
+  
+  let totalECL=0;
+  for(const [bucket,data] of Object.entries(fifoResult.buckets)){
+    totalECL+=data.amount*(eclMatrix[bucket]||0);
+  }
+  return totalECL;
+}
+
+// ========== MAIN ANALYSIS ==========
+function analyzeData(){
+  const fileInput=document.querySelector('#dropLedger input[type="file"]');
+  if(!fileInput.files[0]){alert('Please select a file first');return}
+  
+  const btn=document.querySelector('.btn-analyze');
+  btn.disabled=true;
+  btn.innerHTML='<span class="spinner"></span> Analyzing...';
+  document.querySelector('.progress-bar').style.display='block';
+  document.querySelector('.progress-text').style.display='block';
+  
+  const reader=new FileReader();
+  reader.onload=(e)=>{
+    setTimeout(()=>{
+      try{
+        const data=new Uint8Array(e.target.result);
+        const wb=XLSX.read(data,{type:'array',cellDates:true});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,dateNF:'yyyy-mm-dd'});
+        
+        // Re-parse with raw dates
+        const rowsRaw=XLSX.utils.sheet_to_json(ws,{header:1,raw:true});
+        
+        // Use raw rows and convert dates
+        const processedRows=rowsRaw.map(r=>{
+          const newR=[...r];
+          if(newR[0]!==undefined&&newR[0]!==null){
+            if(typeof newR[0]==='number'&&newR[0]>40000&&newR[0]<60000){
+              newR[0]=excelDateToJS(newR[0]);
+            }
+          }
+          return newR;
+        });
+        
+        const result=parseTallyLedger(processedRows);
+        const parties=result.parties;
+        
+        if(parties.length===0){
+          alert('No party ledger data detected. Please verify the file is a Tally export.');
+          btn.disabled=false;btn.innerHTML='▶ Analyze Ledger';
+          document.querySelector('.progress-bar').style.display='none';
+          document.querySelector('.progress-text').style.display='none';
+          return;
+        }
+        
+        // Determine cutoff
+        let cutoffStr=document.getElementById('cutoffDate').value;
+        let cutoff=cutoffStr?new Date(cutoffStr):result.cutoff;
+        if(!cutoff)cutoff=new Date();
+        
+        // Compute aging, DSO, ECL for each party
+        for(let p of parties){
+          p.fifo=computeFIFOAging(p,cutoff);
+          p.weightedDSO=computeWeightedDSO(p,cutoff);
+          p.ecl=computeECL(p,p.fifo);
+          p.collPct=(p.opening+p.sales)>0?(Math.min(p.receipts+p.creditNotes,p.opening+p.sales)/(p.opening+p.sales))*100:0;
+          p.calcClosing=p.opening+p.sales-p.receipts-p.creditNotes+p.debitNotes+p.adjustments;
+          p.reconcileDiff=Math.round((p.closing-p.calcClosing)*100)/100;
+        }
+        
+        // Sort by closing balance desc
+        parties.sort((a,b)=>b.closing-a.closing);
+        
+        // Store globally
+        window._parties=parties;
+        window._cutoff=cutoff;
+        window._sourceFile=fileInput.files[0].name;
+        window._analysisDate=new Date();
+        
+        // Compute totals
+        const totals={
+          opening:0,sales:0,receipts:0,closing:0,creditNotes:0,debitNotes:0,adjustments:0,
+          ecl:0,outstanding:0,partyCount:parties.length,
+          activeCount:0,zeroCollCount:0,doubtfulCount:0
+        };
+        for(const p of parties){
+          totals.opening+=p.opening;
+          totals.sales+=p.sales;
+          totals.receipts+=p.receipts;
+          totals.closing+=p.closing;
+          totals.creditNotes+=p.creditNotes;
+          totals.debitNotes+=p.debitNotes;
+          totals.adjustments+=p.adjustments;
+          totals.ecl+=p.ecl;
+          totals.outstanding+=p.fifo.outstandingAmount;
+          if(p.sales>0||p.receipts>0)totals.activeCount++;
+          if(p.sales>100000&&p.receipts===0)totals.zeroCollCount++;
+          if(p.fifo.maxOverdueDays>180&&p.closing>10000)totals.doubtfulCount++;
+        }
+        window._totals=totals;
+        
+        // Render all
+        renderSummary();
+        renderReconciliation();
+        renderAging();
+        renderRisk();
+        renderCollection();
+        renderParties();
+        renderAlerts();
+        
+        // Show UI
+        document.querySelector('.tabs-container').style.display='block';
+        document.querySelector('.export-row').style.display='flex';
+        switchTab(null,'summary');
+        document.querySelector('.tab').classList.add('active');
+        
+        btn.disabled=false;btn.innerHTML='▶ Re-analyze';
+        document.querySelector('.progress-bar').style.display='none';
+        document.querySelector('.progress-text').style.display='none';
+        
+      }catch(err){
+        console.error(err);
+        alert('Error processing file: '+err.message+'\n\nPlease ensure the file is a valid Tally Excel export with Ledger headers.');
+        btn.disabled=false;btn.innerHTML='▶ Analyze Ledger';
+        document.querySelector('.progress-bar').style.display='none';
+        document.querySelector('.progress-text').style.display='none';
+      }
+    },50);
+  };
+  reader.readAsArrayBuffer(fileInput.files[0]);
+}
+
+// ========== RENDERERS ==========
+function renderSummary(){
+  const t=window._totals;
+  const cutoff=window._cutoff;
+  // Weighted DSO at portfolio level
+  const portfolioDSO=t.sales>0?Math.round(((t.outstanding/t.sales)*365)):0;
+  const collEfficiency=(t.opening+t.sales)>0?((t.receipts+t.creditNotes)/(t.opening+t.sales))*100:0;
+  
+  let h=`<div class="success-box">
+    <strong>✓ Analysis Complete</strong> — ${t.partyCount} parties processed | Cut-off: ${fmtDate(cutoff)} | Source: ${window._sourceFile||'—'}
+  </div>
+  
+  <div class="kpi-row">
+    <div class="kpi blue"><div class="kpi-label">Opening Balance</div><div class="kpi-value">${fmtCr(t.opening)}</div><div class="kpi-sub">${fmt(t.opening)}</div></div>
+    <div class="kpi blue"><div class="kpi-label">Sales (Period)</div><div class="kpi-value">${fmtCr(t.sales)}</div><div class="kpi-sub">${fmt(t.sales)}</div></div>
+    <div class="kpi green"><div class="kpi-label">Receipts</div><div class="kpi-value">${fmtCr(t.receipts)}</div><div class="kpi-sub">${fmt(t.receipts)}</div></div>
+    <div class="kpi amber"><div class="kpi-label">Closing Outstanding</div><div class="kpi-value">${fmtCr(t.closing)}</div><div class="kpi-sub">${fmt(t.closing)}</div></div>
+  </div>
+  
+  <div class="kpi-row">
+    <div class="kpi orange"><div class="kpi-label">Portfolio DSO</div><div class="kpi-value">${portfolioDSO} days</div><div class="kpi-sub">(Outstanding ÷ Sales) × 365</div></div>
+    <div class="kpi green"><div class="kpi-label">Collection Efficiency</div><div class="kpi-value">${pc(collEfficiency)}</div><div class="kpi-sub">Of total dues</div></div>
+    <div class="kpi red"><div class="kpi-label">ECL Provision (Ind AS 109)</div><div class="kpi-value">${fmtCr(t.ecl)}</div><div class="kpi-sub">${pc((t.ecl/t.closing)*100)} of outstanding</div></div>
+    <div class="kpi purple"><div class="kpi-label">Active Parties</div><div class="kpi-value">${t.activeCount}</div><div class="kpi-sub">of ${t.partyCount} total</div></div>
+  </div>
+  
+  <div class="kpi-row">
+    <div class="kpi blue"><div class="kpi-label">Credit Notes</div><div class="kpi-value">${fmtCr(t.creditNotes)}</div></div>
+    <div class="kpi blue"><div class="kpi-label">Debit Notes</div><div class="kpi-value">${fmtCr(t.debitNotes)}</div></div>
+    <div class="kpi red"><div class="kpi-label">Zero Collection</div><div class="kpi-value">${t.zeroCollCount}</div><div class="kpi-sub">Sales > ₹1L, no receipts</div></div>
+    <div class="kpi red"><div class="kpi-label">Doubtful Debt</div><div class="kpi-value">${t.doubtfulCount}</div><div class="kpi-sub">>180d, balance > ₹10K</div></div>
+  </div>
+  
+  <div class="section-title">Methodology Notes</div>
+  <div class="warning-box">
+    <strong>DSO (Portfolio):</strong> (Outstanding Balance ÷ Sales) × 365 — measures average collection days<br>
+    <strong>DSO (Party-level):</strong> Weighted average of (transaction days outstanding × amount), normalized by total sales<br>
+    <strong>Aging:</strong> FIFO allocation — receipts applied to oldest invoices first<br>
+    <strong>ECL Matrix:</strong> 0-30d: 0% | 31-60d: 0.5% | 61-90d: 2% | 91-120d: 5% | 121-180d: 15% | 181-365d: 50% | >365d: 100%<br>
+    <strong>Reconciliation Formula:</strong> Closing = Opening + Sales − Receipts − Credit Notes + Debit Notes + Adjustments
+  </div>`;
+  
+  document.getElementById('summaryContent').innerHTML=h;
+}
+
+function renderReconciliation(){
+  const t=window._totals;
+  const parties=window._parties||[];
+  
+  // Self-reconciliation check
+  const calcClosing=t.opening+t.sales-t.receipts-t.creditNotes+t.debitNotes+t.adjustments;
+  const reconDiff=t.closing-calcClosing;
+  const reconStatus=Math.abs(reconDiff)<10?'pass':Math.abs(reconDiff)<1000?'warn':'fail';
+  
+  // Count parties with reconciliation issues
+  const partiesWithDiff=parties.filter(p=>Math.abs(p.reconcileDiff)>10);
+  
+  let h=`<div class="section-title">Aggregate Ledger Reconciliation</div>
+  <div class="reconciliation-check pass">
+    <div class="status-icon">📂</div>
+    <div class="check-text">Opening Balance (1-Apr or period start)</div>
+    <div class="check-value">${fmt(t.opening)}</div>
+  </div>
+  <div class="reconciliation-check pass">
+    <div class="status-icon">➕</div>
+    <div class="check-text">Add: Sales (during period)</div>
+    <div class="check-value">${fmt(t.sales)}</div>
+  </div>
+  <div class="reconciliation-check pass">
+    <div class="status-icon">➕</div>
+    <div class="check-text">Add: Debit Notes</div>
+    <div class="check-value">${fmt(t.debitNotes)}</div>
+  </div>
+  <div class="reconciliation-check pass">
+    <div class="status-icon">➖</div>
+    <div class="check-text">Less: Receipts</div>
+    <div class="check-value">${fmt(t.receipts)}</div>
+  </div>
+  <div class="reconciliation-check pass">
+    <div class="status-icon">➖</div>
+    <div class="check-text">Less: Credit Notes</div>
+    <div class="check-value">${fmt(t.creditNotes)}</div>
+  </div>
+  <div class="reconciliation-check pass">
+    <div class="status-icon">±</div>
+    <div class="check-text">Other Adjustments (Journal/Payment/Purchase)</div>
+    <div class="check-value">${fmt(t.adjustments)}</div>
+  </div>
+  <div class="reconciliation-check pass" style="background:var(--blue-light)">
+    <div class="status-icon">=</div>
+    <div class="check-text"><strong>Calculated Closing</strong></div>
+    <div class="check-value" style="color:var(--blue)">${fmt(calcClosing)}</div>
+  </div>
+  <div class="reconciliation-check pass">
+    <div class="status-icon">📋</div>
+    <div class="check-text"><strong>Closing as per Ledger</strong></div>
+    <div class="check-value">${fmt(t.closing)}</div>
+  </div>
+  <div class="reconciliation-check ${reconStatus}">
+    <div class="status-icon">${reconStatus==='pass'?'✅':reconStatus==='warn'?'⚠️':'❌'}</div>
+    <div class="check-text"><strong>Reconciliation Difference</strong></div>
+    <div class="check-value" style="color:${reconStatus==='pass'?'var(--green)':reconStatus==='warn'?'var(--amber)':'var(--red)'}">${fmt(reconDiff)}</div>
+  </div>
+  
+  <div class="section-title">Data Quality Indicators</div>
+  <div class="reconciliation-check pass">
+    <div class="status-icon">👥</div>
+    <div class="check-text">Total Party Ledgers Parsed</div>
+    <div class="check-value">${t.partyCount}</div>
+  </div>
+  <div class="reconciliation-check pass">
+    <div class="status-icon">📊</div>
+    <div class="check-text">Active Parties (with transactions)</div>
+    <div class="check-value">${t.activeCount}</div>
+  </div>
+  <div class="reconciliation-check ${partiesWithDiff.length===0?'pass':'warn'}">
+    <div class="status-icon">${partiesWithDiff.length===0?'✓':'⚠️'}</div>
+    <div class="check-text">Parties with reconciliation difference (>₹10)</div>
+    <div class="check-value">${partiesWithDiff.length}</div>
+  </div>`;
+  
+  if(partiesWithDiff.length>0){
+    h+=`<div class="warning-box" style="margin-top:16px">
+      <strong>⚠️ Reconciliation Mismatches:</strong> ${partiesWithDiff.length} parties show calculation differences. This may indicate missing voucher types or data inconsistencies.
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>Party</th><th class="num">Closing (Ledger)</th><th class="num">Closing (Calc)</th><th class="num">Diff</th></tr>`;
+    partiesWithDiff.slice(0,20).forEach(p=>{
+      h+=`<tr><td>${p.name}</td><td class="num">${fmt(p.closing)}</td><td class="num">${fmt(p.calcClosing)}</td><td class="num" style="color:var(--red)">${fmt(p.reconcileDiff)}</td></tr>`;
+    });
+    h+=`</table></div>`;
+    if(partiesWithDiff.length>20)h+=`<p style="font-size:.78rem;color:var(--text-light);margin-top:8px">Showing top 20 of ${partiesWithDiff.length}. Full list in Excel export.</p>`;
+  }
+  
+  h+=`<div class="section-title">Audit Reference</div>
+  <div class="info-box">
+    <strong>SA 5 (Confirmations):</strong> Reconciled balances form the basis for direct confirmation procedures.<br>
+    <strong>Cross-verification needed:</strong> Match opening balance against prior year audited closing; sales total against sales register & GSTR-1; receipts total against bank book.<br>
+    <strong>Scope of journal adjustments:</strong> ${fmt(t.adjustments)} requires line-item review for nature (write-off, transfer, correction).
+  </div>`;
+  
+  document.getElementById('reconcileContent').innerHTML=h;
+}
+
+function renderAging(){
+  const parties=window._parties||[];
+  
+  // Aggregate aging
+  const agg={current:0,b3060:0,b6090:0,b90120:0,b120180:0,b180365:0,over365:0};
+  const counts={current:0,b3060:0,b6090:0,b90120:0,b120180:0,b180365:0,over365:0};
+  for(const p of parties){
+    for(const [k,v] of Object.entries(p.fifo.buckets)){
+      agg[k]+=v.amount;
+      if(v.amount>0.5)counts[k]++;
+    }
+  }
+  const totalAged=Object.values(agg).reduce((s,v)=>s+v,0);
+  
+  let h=`<div class="info-box">
+    <strong>FIFO Aging:</strong> Receipts and credit notes are applied to oldest invoices first. Remaining unpaid invoices are aged based on their original date vs. the cut-off date.
+  </div>
+  
+  <div class="aging-grid">
+    <div class="aging-cell" style="border-color:var(--green)">
+      <div class="aging-label">0-30 Days (Current)</div>
+      <div class="aging-value">${fmtCr(agg.current)}</div>
+      <div class="aging-pct">${counts.current} parties · ${pc((agg.current/totalAged)*100)}</div>
+    </div>
+    <div class="aging-cell" style="border-color:var(--blue)">
+      <div class="aging-label">31-60 Days</div>
+      <div class="aging-value">${fmtCr(agg.b3060)}</div>
+      <div class="aging-pct">${counts.b3060} parties · ${pc((agg.b3060/totalAged)*100)}</div>
+    </div>
+    <div class="aging-cell" style="border-color:var(--amber)">
+      <div class="aging-label">61-90 Days</div>
+      <div class="aging-value">${fmtCr(agg.b6090)}</div>
+      <div class="aging-pct">${counts.b6090} parties · ${pc((agg.b6090/totalAged)*100)}</div>
+    </div>
+    <div class="aging-cell" style="border-color:var(--orange)">
+      <div class="aging-label">91-120 Days</div>
+      <div class="aging-value">${fmtCr(agg.b90120)}</div>
+      <div class="aging-pct">${counts.b90120} parties · ${pc((agg.b90120/totalAged)*100)}</div>
+    </div>
+    <div class="aging-cell" style="border-color:var(--red)">
+      <div class="aging-label">121-180 Days</div>
+      <div class="aging-value">${fmtCr(agg.b120180)}</div>
+      <div class="aging-pct">${counts.b120180} parties · ${pc((agg.b120180/totalAged)*100)}</div>
+    </div>
+    <div class="aging-cell" style="border-color:var(--red);background:var(--red-light)">
+      <div class="aging-label">181-365 Days</div>
+      <div class="aging-value" style="color:var(--red)">${fmtCr(agg.b180365)}</div>
+      <div class="aging-pct">${counts.b180365} parties · ${pc((agg.b180365/totalAged)*100)}</div>
+    </div>
+    <div class="aging-cell" style="border-color:var(--red);background:var(--red-light)">
+      <div class="aging-label">>365 Days (Chronic)</div>
+      <div class="aging-value" style="color:var(--red)">${fmtCr(agg.over365)}</div>
+      <div class="aging-pct">${counts.over365} parties · ${pc((agg.over365/totalAged)*100)}</div>
+    </div>
+  </div>
+  
+  <div class="section-title">Top Parties by Outstanding (>₹1 Lakh)</div>
+  <div class="filter-row">
+    <input type="text" id="agingSearch" placeholder="Search party..." onkeyup="filterAgingTable()" style="flex:1;max-width:300px">
+    <select id="agingFilter" onchange="filterAgingTable()">
+      <option value="all">All Parties</option>
+      <option value="current">Current (0-30d)</option>
+      <option value="b3060">31-60d</option>
+      <option value="b6090">61-90d</option>
+      <option value="b90120">91-120d</option>
+      <option value="b120180">121-180d</option>
+      <option value="b180365">181-365d</option>
+      <option value="over365">>365d (Chronic)</option>
+    </select>
+    <span style="font-size:.78rem;color:var(--text-light)" id="agingFilterCount"></span>
+  </div>
+  
+  <div class="table-wrap"><table id="agingTable">
+    <thead><tr>
+      <th>#</th><th>Party</th>
+      <th class="num">0-30</th><th class="num">31-60</th><th class="num">61-90</th>
+      <th class="num">91-120</th><th class="num">121-180</th><th class="num">181-365</th><th class="num">>365</th>
+      <th class="num">Total</th><th class="num">Max Days</th>
+    </tr></thead><tbody>`;
+  
+  let idx=0;
+  parties.filter(p=>p.fifo.outstandingAmount>100000).forEach(p=>{
+    idx++;
+    const b=p.fifo.buckets;
+    h+=`<tr class="aging-row" data-name="${p.name.toLowerCase()}" data-buckets="${[b.current,b.b3060,b.b6090,b.b90120,b.b120180,b.b180365,b.over365].map(x=>x.amount>0?'1':'0').join('')}">
+      <td>${idx}</td>
+      <td>${p.name}</td>
+      <td class="num">${b.current.amount>0?fmt(b.current.amount):'—'}</td>
+      <td class="num">${b.b3060.amount>0?fmt(b.b3060.amount):'—'}</td>
+      <td class="num">${b.b6090.amount>0?fmt(b.b6090.amount):'—'}</td>
+      <td class="num">${b.b90120.amount>0?fmt(b.b90120.amount):'—'}</td>
+      <td class="num">${b.b120180.amount>0?fmt(b.b120180.amount):'—'}</td>
+      <td class="num">${b.b180365.amount>0?fmt(b.b180365.amount):'—'}</td>
+      <td class="num" style="${b.over365.amount>0?'color:var(--red);font-weight:700':''}">${b.over365.amount>0?fmt(b.over365.amount):'—'}</td>
+      <td class="num"><strong>${fmt(p.fifo.outstandingAmount)}</strong></td>
+      <td class="num">${p.fifo.maxOverdueDays>365?'<span class="badge badge-red">'+p.fifo.maxOverdueDays+'d</span>':p.fifo.maxOverdueDays>120?'<span class="badge badge-orange">'+p.fifo.maxOverdueDays+'d</span>':p.fifo.maxOverdueDays+'d'}</td>
+    </tr>`;
+  });
+  h+=`</tbody></table></div>
+  
+  <div class="warning-box" style="margin-top:16px">
+    <strong>Statutory Importance:</strong> Aging schedule is a mandatory disclosure under Schedule III to the Companies Act, 2013, and forms the basis for ECL provisioning under Ind AS 109.
+  </div>`;
+  
+  document.getElementById('agingContent').innerHTML=h;
+}
+
+function filterAgingTable(){
+  const q=document.getElementById('agingSearch').value.toLowerCase();
+  const f=document.getElementById('agingFilter').value;
+  const bucketIdx={current:0,b3060:1,b6090:2,b90120:3,b120180:4,b180365:5,over365:6};
+  let cnt=0;
+  document.querySelectorAll('#agingTable .aging-row').forEach(r=>{
+    const name=r.dataset.name;
+    const buckets=r.dataset.buckets;
+    let show=name.includes(q);
+    if(f!=='all'&&show){
+      show=buckets[bucketIdx[f]]==='1';
+    }
+    r.style.display=show?'':'none';
+    if(show)cnt++;
+  });
+  document.getElementById('agingFilterCount').textContent=`Showing ${cnt} parties`;
+}
+
+function renderRisk(){
+  const parties=window._parties||[];
+  const t=window._totals;
+  
+  // Categorize
+  const doubtful=parties.filter(p=>p.fifo.maxOverdueDays>180&&p.closing>10000).sort((a,b)=>b.closing-a.closing);
+  const highRisk=parties.filter(p=>p.fifo.maxOverdueDays>120&&p.fifo.maxOverdueDays<=180&&p.closing>10000).sort((a,b)=>b.closing-a.closing);
+  const watch=parties.filter(p=>p.fifo.maxOverdueDays>90&&p.fifo.maxOverdueDays<=120&&p.closing>10000).sort((a,b)=>b.closing-a.closing);
+  
+  let h=`<div class="kpi-row">
+    <div class="kpi red"><div class="kpi-label">Total ECL Provision</div><div class="kpi-value">${fmtCr(t.ecl)}</div><div class="kpi-sub">${pc((t.ecl/t.closing)*100)} of outstanding</div></div>
+    <div class="kpi red"><div class="kpi-label">Doubtful Parties</div><div class="kpi-value">${doubtful.length}</div><div class="kpi-sub">>180 days overdue</div></div>
+    <div class="kpi orange"><div class="kpi-label">High Risk Parties</div><div class="kpi-value">${highRisk.length}</div><div class="kpi-sub">121-180 days</div></div>
+    <div class="kpi amber"><div class="kpi-label">Watch List</div><div class="kpi-value">${watch.length}</div><div class="kpi-sub">91-120 days</div></div>
+  </div>
+  
+  <div class="section-title">ECL Provisioning Matrix (Ind AS 109)</div>
+  <div class="table-wrap"><table>
+    <tr><th>Aging Bucket</th><th class="num">Outstanding</th><th class="num">Provision Rate</th><th class="num">ECL</th></tr>`;
+  
+  const matrix=[
+    {label:'0-30 days',rate:0,key:'current'},
+    {label:'31-60 days',rate:0.5,key:'b3060'},
+    {label:'61-90 days',rate:2,key:'b6090'},
+    {label:'91-120 days',rate:5,key:'b90120'},
+    {label:'121-180 days',rate:15,key:'b120180'},
+    {label:'181-365 days',rate:50,key:'b180365'},
+    {label:'>365 days',rate:100,key:'over365'}
+  ];
+  
+  let totalOutstanding=0,totalECL=0;
+  for(const m of matrix){
+    let bktTotal=0;
+    for(const p of parties)bktTotal+=p.fifo.buckets[m.key].amount;
+    const ecl=bktTotal*(m.rate/100);
+    totalOutstanding+=bktTotal;
+    totalECL+=ecl;
+    h+=`<tr><td>${m.label}</td><td class="num">${fmt(bktTotal)}</td><td class="num">${m.rate}%</td><td class="num">${fmt(ecl)}</td></tr>`;
+  }
+  h+=`<tr class="total-row"><td>TOTAL</td><td class="num">${fmt(totalOutstanding)}</td><td class="num">${pc((totalECL/totalOutstanding)*100)}</td><td class="num">${fmt(totalECL)}</td></tr>
+  </table></div>`;
+  
+  if(doubtful.length>0){
+    h+=`<div class="section-title">🔴 Doubtful Debt Candidates (>180 days, balance > ₹10K)</div>
+    <p style="font-size:.82rem;color:var(--text-light);margin-bottom:8px">${doubtful.length} parties · Total ${fmt(doubtful.reduce((s,p)=>s+p.closing,0))}</p>
+    <div class="table-wrap"><table>
+      <tr><th>#</th><th>Party</th><th class="num">Outstanding</th><th class="num">Max Days</th><th class="num">>365 Bucket</th><th class="num">ECL</th><th>Last Receipt</th></tr>`;
+    doubtful.slice(0,30).forEach((p,idx)=>{
+      h+=`<tr>
+        <td>${idx+1}</td>
+        <td>${p.name}</td>
+        <td class="num">${fmt(p.closing)}</td>
+        <td class="num"><span class="badge badge-red">${p.fifo.maxOverdueDays}d</span></td>
+        <td class="num">${p.fifo.buckets.over365.amount>0?fmt(p.fifo.buckets.over365.amount):'—'}</td>
+        <td class="num">${fmt(p.ecl)}</td>
+        <td>${p.lastReceiptDate?fmtDate(p.lastReceiptDate):'<span style="color:var(--red)">Never</span>'}</td>
+      </tr>`;
+    });
+    h+=`</table></div>`;
+    if(doubtful.length>30)h+=`<p style="font-size:.78rem;color:var(--text-light);margin-top:8px">Showing top 30 of ${doubtful.length}. Full list in Excel export.</p>`;
+  }
+  
+  h+=`<div class="section-title">Provisioning Methodology Notes</div>
+  <div class="info-box">
+    <strong>Ind AS 109 Approach:</strong> Simplified provision matrix applied based on aging buckets — appropriate for trade receivables without significant financing component.<br>
+    <strong>Provision Rates Applied (Industry Norm):</strong> 0% (current), 0.5% (31-60d), 2% (61-90d), 5% (91-120d), 15% (121-180d), 50% (181-365d), 100% (>365d).<br>
+    <strong>Recommendation:</strong> Customize ECL rates based on historical loss experience and forward-looking information specific to client's industry and customer profile.<br>
+    <strong>Income Tax Position:</strong> Bad debts written off (Section 36(1)(vii)) require actual write-off in books; ECL provisions are not allowable until crystallized.
+  </div>`;
+  
+  document.getElementById('riskContent').innerHTML=h;
+}
+
+function renderCollection(){
+  const parties=window._parties||[];
+  const active=parties.filter(p=>p.opening>0||p.sales>0);
+  
+  // Categories
+  const zero=active.filter(p=>p.collPct===0).length;
+  const low=active.filter(p=>p.collPct>0&&p.collPct<50).length;
+  const medium=active.filter(p=>p.collPct>=50&&p.collPct<90).length;
+  const good=active.filter(p=>p.collPct>=90&&p.collPct<=100).length;
+  const excess=active.filter(p=>p.collPct>100).length;
+  
+  let h=`<div class="kpi-row">
+    <div class="kpi red"><div class="kpi-label">Zero Collection</div><div class="kpi-value">${zero}</div><div class="kpi-sub">0% collected</div></div>
+    <div class="kpi orange"><div class="kpi-label">Low Collection</div><div class="kpi-value">${low}</div><div class="kpi-sub">1-49% collected</div></div>
+    <div class="kpi amber"><div class="kpi-label">Medium Collection</div><div class="kpi-value">${medium}</div><div class="kpi-sub">50-89%</div></div>
+    <div class="kpi green"><div class="kpi-label">Good Collection</div><div class="kpi-value">${good}</div><div class="kpi-sub">90-100%</div></div>
+    <div class="kpi purple"><div class="kpi-label">Excess Collection</div><div class="kpi-value">${excess}</div><div class="kpi-sub">>100% (advances)</div></div>
+  </div>
+  
+  <div class="filter-row">
+    <input type="text" id="collSearch" placeholder="Search party..." onkeyup="filterColl()" style="flex:1;max-width:300px">
+    <select id="collFilter" onchange="filterColl()">
+      <option value="all">All Active Parties</option>
+      <option value="zero">Zero Collection (0%)</option>
+      <option value="low">Low (1-49%)</option>
+      <option value="medium">Medium (50-89%)</option>
+      <option value="good">Good (90-100%)</option>
+      <option value="excess">Excess (>100%)</option>
+    </select>
+    <span style="font-size:.78rem;color:var(--text-light)" id="collFilterCount"></span>
+  </div>
+  
+  <div class="table-wrap"><table id="collTable">
+    <thead><tr>
+      <th>Party</th><th class="num">Opening</th><th class="num">Sales</th><th class="num">Receipts</th>
+      <th class="num">Closing</th><th class="num">Coll %</th><th>Status</th>
+    </tr></thead><tbody>`;
+  
+  active.forEach(p=>{
+    let st='',cls='';
+    if(p.collPct===0){st='ZERO';cls='badge-red'}
+    else if(p.collPct<50){st='LOW';cls='badge-orange'}
+    else if(p.collPct<90){st='MEDIUM';cls='badge-amber'}
+    else if(p.collPct<=100){st='GOOD';cls='badge-green'}
+    else{st='EXCESS';cls='badge-purple'}
+    h+=`<tr class="coll-row" data-name="${p.name.toLowerCase()}" data-pct="${p.collPct}">
+      <td>${p.name}</td>
+      <td class="num">${fmt(p.opening)}</td>
+      <td class="num">${fmt(p.sales)}</td>
+      <td class="num">${fmt(p.receipts)}</td>
+      <td class="num">${fmt(p.closing)}</td>
+      <td class="num">${pc(p.collPct)}</td>
+      <td><span class="badge ${cls}">${st}</span></td>
+    </tr>`;
+  });
+  h+=`</tbody></table></div>
+  
+  <div class="warning-box" style="margin-top:16px">
+    <strong>Collection % Formula:</strong> MIN(Receipts + Credit Notes, Opening + Sales) ÷ (Opening + Sales) × 100<br>
+    Capped at 100% for normal collection; values above 100% indicate advance receipts or overpayments requiring reconciliation.
+  </div>`;
+  
+  document.getElementById('collectionContent').innerHTML=h;
+}
+
+function filterColl(){
+  const q=document.getElementById('collSearch').value.toLowerCase();
+  const f=document.getElementById('collFilter').value;
+  let cnt=0;
+  document.querySelectorAll('#collTable .coll-row').forEach(r=>{
+    const name=r.dataset.name;
+    const p=parseFloat(r.dataset.pct);
+    let show=name.includes(q);
+    if(f==='zero')show=show&&p===0;
+    else if(f==='low')show=show&&p>0&&p<50;
+    else if(f==='medium')show=show&&p>=50&&p<90;
+    else if(f==='good')show=show&&p>=90&&p<=100;
+    else if(f==='excess')show=show&&p>100;
+    r.style.display=show?'':'none';
+    if(show)cnt++;
+  });
+  document.getElementById('collFilterCount').textContent=`Showing ${cnt} parties`;
+}
+
+function renderParties(){
+  const parties=window._parties||[];
+  
+  let h=`<div class="filter-row">
+    <input type="text" id="partySearch" placeholder="Search party name..." onkeyup="filterParties()" style="flex:1;max-width:400px">
+    <select id="partySort" onchange="sortParties()">
+      <option value="closing">Sort: Outstanding (High to Low)</option>
+      <option value="sales">Sort: Sales (High to Low)</option>
+      <option value="days">Sort: Max Overdue Days</option>
+      <option value="name">Sort: Name (A-Z)</option>
+    </select>
+    <span style="font-size:.78rem;color:var(--text-light)" id="partyCount"></span>
+  </div>
+  
+  <div class="table-wrap"><table id="partyTable">
+    <thead><tr>
+      <th>#</th><th>Party Name</th>
+      <th class="num">Opening</th><th class="num">Sales</th><th class="num">Receipts</th>
+      <th class="num">CN</th><th class="num">Closing</th>
+      <th class="num">Outstanding</th><th class="num">Max Days</th>
+      <th class="num">ECL</th><th class="num">Coll%</th>
+    </tr></thead><tbody>`;
+  
+  parties.forEach((p,idx)=>{
+    h+=`<tr class="party-row" data-name="${p.name.toLowerCase()}">
+      <td>${idx+1}</td>
+      <td>${p.name}</td>
+      <td class="num">${fmt(p.opening)}</td>
+      <td class="num">${fmt(p.sales)}</td>
+      <td class="num">${fmt(p.receipts)}</td>
+      <td class="num">${p.creditNotes>0?fmt(p.creditNotes):'—'}</td>
+      <td class="num"><strong>${fmt(p.closing)}</strong></td>
+      <td class="num">${fmt(p.fifo.outstandingAmount)}</td>
+      <td class="num">${p.fifo.maxOverdueDays>365?'<span class="badge badge-red">'+p.fifo.maxOverdueDays+'</span>':p.fifo.maxOverdueDays>180?'<span class="badge badge-orange">'+p.fifo.maxOverdueDays+'</span>':p.fifo.maxOverdueDays>90?'<span class="badge badge-amber">'+p.fifo.maxOverdueDays+'</span>':p.fifo.maxOverdueDays}</td>
+      <td class="num">${fmt(p.ecl)}</td>
+      <td class="num">${pc(p.collPct)}</td>
+    </tr>`;
+  });
+  h+=`</tbody></table></div>`;
+  
+  document.getElementById('partiesContent').innerHTML=h;
+}
+
+function filterParties(){
+  const q=document.getElementById('partySearch').value.toLowerCase();
+  let cnt=0;
+  document.querySelectorAll('#partyTable .party-row').forEach(r=>{
+    const show=r.dataset.name.includes(q);
+    r.style.display=show?'':'none';
+    if(show)cnt++;
+  });
+  document.getElementById('partyCount').textContent=`${cnt} parties`;
+}
+
+function sortParties(){
+  const v=document.getElementById('partySort').value;
+  const parties=[...(window._parties||[])];
+  if(v==='closing')parties.sort((a,b)=>b.closing-a.closing);
+  else if(v==='sales')parties.sort((a,b)=>b.sales-a.sales);
+  else if(v==='days')parties.sort((a,b)=>b.fifo.maxOverdueDays-a.fifo.maxOverdueDays);
+  else if(v==='name')parties.sort((a,b)=>a.name.localeCompare(b.name));
+  window._parties=parties;
+  renderParties();
+}
+
+function renderAlerts(){
+  const parties=window._parties||[];
+  
+  // Alert categories
+  const zeroColl=parties.filter(p=>p.sales>100000&&p.receipts===0).sort((a,b)=>b.sales-a.sales);
+  const chronicOverdue=parties.filter(p=>p.fifo.maxOverdueDays>365&&p.closing>10000).sort((a,b)=>b.closing-a.closing);
+  const noReceiptYet=parties.filter(p=>p.opening>50000&&p.receipts===0).sort((a,b)=>b.opening-a.opening);
+  const excessColl=parties.filter(p=>p.collPct>100&&Math.abs(p.closing)>10000).sort((a,b)=>a.closing-b.closing);
+  const recentInactive=parties.filter(p=>{
+    if(!p.lastSaleDate||!window._cutoff)return false;
+    const days=dateDiff(p.lastSaleDate,window._cutoff);
+    return p.opening>50000&&days>180&&p.closing>10000;
+  });
+  
+  let h=`<div class="kpi-row">
+    <div class="kpi red"><div class="kpi-label">🔴 Zero Collection</div><div class="kpi-value">${zeroColl.length}</div><div class="kpi-sub">Sales > ₹1L, no receipts</div></div>
+    <div class="kpi red"><div class="kpi-label">⏰ Chronic >365d</div><div class="kpi-value">${chronicOverdue.length}</div><div class="kpi-sub">Bal > ₹10K</div></div>
+    <div class="kpi orange"><div class="kpi-label">📅 Inactive Old Balances</div><div class="kpi-value">${recentInactive.length}</div><div class="kpi-sub">No sales in 180d</div></div>
+    <div class="kpi orange"><div class="kpi-label">📂 Old Opening Unsettled</div><div class="kpi-value">${noReceiptYet.length}</div><div class="kpi-sub">Opening > ₹50K, no receipt</div></div>
+    <div class="kpi purple"><div class="kpi-label">💰 Credit Balance (Advances)</div><div class="kpi-value">${excessColl.length}</div><div class="kpi-sub">Coll > 100%</div></div>
+  </div>`;
+  
+  if(zeroColl.length>0){
+    h+=`<div class="section-title">🔴 Zero Collection — Sales > ₹1 Lakh, No Receipts Received</div>
+    <p style="font-size:.82rem;color:var(--text-light);margin-bottom:8px">Total exposure: ${fmt(zeroColl.reduce((s,p)=>s+p.closing,0))}</p>
+    <div class="table-wrap"><table>
+      <tr><th>#</th><th>Party</th><th class="num">Sales</th><th class="num">Closing</th><th class="num">Last Sale</th><th class="num">Days Since Sale</th></tr>`;
+    zeroColl.slice(0,20).forEach((p,i)=>{
+      const ds=p.lastSaleDate&&window._cutoff?dateDiff(p.lastSaleDate,window._cutoff):null;
+      h+=`<tr><td>${i+1}</td><td>${p.name}</td><td class="num">${fmt(p.sales)}</td><td class="num">${fmt(p.closing)}</td><td>${fmtDate(p.lastSaleDate)}</td><td class="num">${ds!==null?ds+'d':'—'}</td></tr>`;
+    });
+    h+=`</table></div>`;
+    if(zeroColl.length>20)h+=`<p style="font-size:.78rem;color:var(--text-light);margin-top:6px">Showing top 20 of ${zeroColl.length}.</p>`;
+  }
+  
+  if(chronicOverdue.length>0){
+    h+=`<div class="section-title">⏰ Chronic Overdue — More than 365 Days</div>
+    <p style="font-size:.82rem;color:var(--text-light);margin-bottom:8px">Total exposure: ${fmt(chronicOverdue.reduce((s,p)=>s+p.closing,0))} | Recommended Action: Legal notice / 100% provision</p>
+    <div class="table-wrap"><table>
+      <tr><th>#</th><th>Party</th><th class="num">Outstanding</th><th class="num">Max Days</th><th>Last Receipt</th><th class="num">ECL</th></tr>`;
+    chronicOverdue.slice(0,30).forEach((p,i)=>{
+      h+=`<tr><td>${i+1}</td><td>${p.name}</td><td class="num">${fmt(p.closing)}</td><td class="num"><span class="badge badge-red">${p.fifo.maxOverdueDays}d</span></td><td>${p.lastReceiptDate?fmtDate(p.lastReceiptDate):'<span style="color:var(--red)">Never</span>'}</td><td class="num">${fmt(p.ecl)}</td></tr>`;
+    });
+    h+=`</table></div>`;
+    if(chronicOverdue.length>30)h+=`<p style="font-size:.78rem;color:var(--text-light);margin-top:6px">Showing top 30 of ${chronicOverdue.length}.</p>`;
+  }
+  
+  if(excessColl.length>0){
+    h+=`<div class="section-title">💰 Credit Balances (Advances Received / Overpayments)</div>
+    <p style="font-size:.82rem;color:var(--text-light);margin-bottom:8px">Reclassify to liabilities under "Advance from Customers" if confirmed as advances.</p>
+    <div class="table-wrap"><table>
+      <tr><th>#</th><th>Party</th><th class="num">Closing (Cr Bal)</th><th class="num">Coll %</th></tr>`;
+    excessColl.slice(0,20).forEach((p,i)=>{
+      h+=`<tr><td>${i+1}</td><td>${p.name}</td><td class="num">${fmt(p.closing)}</td><td class="num">${pc(p.collPct)}</td></tr>`;
+    });
+    h+=`</table></div>`;
+    if(excessColl.length>20)h+=`<p style="font-size:.78rem;color:var(--text-light);margin-top:6px">Showing top 20 of ${excessColl.length}.</p>`;
+  }
+  
+  document.getElementById('alertsContent').innerHTML=h;
+}
+
+// ========== EXPORTS ==========
+function exportFullReport(){
+  const parties=window._parties||[];
+  const t=window._totals;
+  const cutoff=window._cutoff;
+  const wb=XLSX.utils.book_new();
+  
+  // Summary sheet
+  const sumD=[
+    ['DEBTORS LEDGER ANALYSIS — MASTER REPORT'],
+    ['CA Akash Agarwal · Maars & Associates, Chartered Accountants'],
+    ['8799999935'],
+    [''],
+    ['Report Generated',new Date().toLocaleString('en-IN')],
+    ['Source File',window._sourceFile||'—'],
+    ['Cut-off Date',fmtDate(cutoff)],
+    ['Audit Standards','SA 5 (Confirmations), Ind AS 109 (ECL), Schedule III'],
+    [''],
+    ['SUMMARY METRICS',''],
+    ['Total Parties',t.partyCount],
+    ['Active Parties',t.activeCount],
+    ['Opening Balance',t.opening],
+    ['Sales (Period)',t.sales],
+    ['Receipts',t.receipts],
+    ['Credit Notes',t.creditNotes],
+    ['Debit Notes',t.debitNotes],
+    ['Adjustments',t.adjustments],
+    ['Closing Outstanding',t.closing],
+    ['ECL Provision (Ind AS 109)',t.ecl],
+    ['ECL as % of Outstanding',Math.round((t.ecl/t.closing)*1000)/10],
+    ['Portfolio DSO (days)',t.sales>0?Math.round((t.outstanding/t.sales)*365):0]
+  ];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sumD),'Summary');
+  
+  // All parties sheet
+  const partyD=[['#','Party Name','Opening','Sales','Receipts','Credit Notes','Debit Notes','Adjustments','Closing','Outstanding (FIFO)','Max Days Overdue','Coll %','ECL Provision','First Sale','Last Sale','Last Receipt','Recon Diff']];
+  parties.forEach((p,i)=>{
+    partyD.push([i+1,p.name,p.opening,p.sales,p.receipts,p.creditNotes,p.debitNotes,p.adjustments,p.closing,p.fifo.outstandingAmount,p.fifo.maxOverdueDays,Math.round(p.collPct*10)/10,p.ecl,fmtDate(p.firstSaleDate),fmtDate(p.lastSaleDate),fmtDate(p.lastReceiptDate),p.reconcileDiff]);
+  });
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(partyD),'All Parties');
+  
+  // Aging sheet
+  const ageD=[['Party','0-30','31-60','61-90','91-120','121-180','181-365','>365','Total Outstanding','Max Days']];
+  parties.forEach(p=>{
+    const b=p.fifo.buckets;
+    ageD.push([p.name,b.current.amount,b.b3060.amount,b.b6090.amount,b.b90120.amount,b.b120180.amount,b.b180365.amount,b.over365.amount,p.fifo.outstandingAmount,p.fifo.maxOverdueDays]);
+  });
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(ageD),'Aging Schedule');
+  
+  // ECL sheet
+  const eclD=[['ECL PROVISION MATRIX (Ind AS 109)'],[''],['Bucket','Provision Rate %','Outstanding','ECL']];
+  const matrix=[
+    {label:'0-30 days',rate:0,key:'current'},
+    {label:'31-60 days',rate:0.5,key:'b3060'},
+    {label:'61-90 days',rate:2,key:'b6090'},
+    {label:'91-120 days',rate:5,key:'b90120'},
+    {label:'121-180 days',rate:15,key:'b120180'},
+    {label:'181-365 days',rate:50,key:'b180365'},
+    {label:'>365 days',rate:100,key:'over365'}
+  ];
+  let totOut=0,totEcl=0;
+  for(const m of matrix){
+    let bktTotal=0;
+    for(const p of parties)bktTotal+=p.fifo.buckets[m.key].amount;
+    const ecl=bktTotal*(m.rate/100);
+    totOut+=bktTotal;totEcl+=ecl;
+    eclD.push([m.label,m.rate,bktTotal,ecl]);
+  }
+  eclD.push(['TOTAL','',totOut,totEcl]);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(eclD),'ECL Matrix');
+  
+  // Doubtful Debt
+  const doubtful=parties.filter(p=>p.fifo.maxOverdueDays>180&&p.closing>10000).sort((a,b)=>b.closing-a.closing);
+  if(doubtful.length>0){
+    const dD=[['DOUBTFUL DEBT CANDIDATES (>180 days, balance > ₹10K)'],[''],['#','Party','Outstanding','Max Days','>365 Bucket','ECL','Last Receipt']];
+    doubtful.forEach((p,i)=>{
+      dD.push([i+1,p.name,p.closing,p.fifo.maxOverdueDays,p.fifo.buckets.over365.amount,p.ecl,p.lastReceiptDate?fmtDate(p.lastReceiptDate):'Never']);
+    });
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(dD),'Doubtful Debts');
+  }
+  
+  // Zero Collection
+  const zeroColl=parties.filter(p=>p.sales>100000&&p.receipts===0);
+  if(zeroColl.length>0){
+    const zD=[['ZERO COLLECTION ALERTS (Sales > ₹1L, No Receipts)'],[''],['#','Party','Sales','Closing','Last Sale']];
+    zeroColl.forEach((p,i)=>zD.push([i+1,p.name,p.sales,p.closing,fmtDate(p.lastSaleDate)]));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(zD),'Zero Collection');
+  }
+  
+  XLSX.writeFile(wb,'Debtors_Master_Report_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+
+function exportReconciliation(){
+  const t=window._totals;
+  const parties=window._parties||[];
+  const calcClosing=t.opening+t.sales-t.receipts-t.creditNotes+t.debitNotes+t.adjustments;
+  
+  const wb=XLSX.utils.book_new();
+  const d=[
+    ['LEDGER RECONCILIATION SCHEDULE'],
+    ['CA Akash Agarwal · Maars & Associates'],
+    [''],
+    ['Source',window._sourceFile||'—'],
+    ['Cut-off',fmtDate(window._cutoff)],
+    [''],
+    ['AGGREGATE RECONCILIATION',''],
+    ['Opening Balance',t.opening],
+    ['Add: Sales',t.sales],
+    ['Add: Debit Notes',t.debitNotes],
+    ['Less: Receipts',-t.receipts],
+    ['Less: Credit Notes',-t.creditNotes],
+    ['Add/Less: Adjustments',t.adjustments],
+    ['Calculated Closing',calcClosing],
+    ['Closing per Ledger',t.closing],
+    ['Reconciliation Difference',t.closing-calcClosing],
+    [''],
+    ['PARTY-WISE RECONCILIATION'],
+    ['Party','Opening','Sales','Receipts','CN','DN','Adjustments','Calc Closing','Ledger Closing','Diff']
+  ];
+  parties.forEach(p=>{
+    d.push([p.name,p.opening,p.sales,p.receipts,p.creditNotes,p.debitNotes,p.adjustments,p.calcClosing,p.closing,p.reconcileDiff]);
+  });
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d),'Reconciliation');
+  XLSX.writeFile(wb,'Reconciliation_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+
+function exportAging(){
+  const parties=window._parties||[];
+  const wb=XLSX.utils.book_new();
+  const d=[
+    ['AGING SCHEDULE — DEBTORS'],
+    ['CA Akash Agarwal · Maars & Associates'],
+    ['Cut-off',fmtDate(window._cutoff)],
+    [''],
+    ['Party','0-30','31-60','61-90','91-120','121-180','181-365','>365','Total Outstanding','Max Days']
+  ];
+  parties.forEach(p=>{
+    const b=p.fifo.buckets;
+    d.push([p.name,b.current.amount,b.b3060.amount,b.b6090.amount,b.b90120.amount,b.b120180.amount,b.b180365.amount,b.over365.amount,p.fifo.outstandingAmount,p.fifo.maxOverdueDays]);
+  });
+  // Totals row
+  const tot=['TOTAL'];
+  for(let i=0;i<7;i++){
+    let s=0;
+    parties.forEach(p=>{s+=Object.values(p.fifo.buckets)[i].amount});
+    tot.push(s);
+  }
+  let totOut=0;parties.forEach(p=>totOut+=p.fifo.outstandingAmount);
+  tot.push(totOut);
+  tot.push('');
+  d.push(tot);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d),'Aging');
+  XLSX.writeFile(wb,'Aging_Schedule_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+
+function exportRiskParties(){
+  const parties=window._parties||[];
+  const doubtful=parties.filter(p=>p.fifo.maxOverdueDays>180&&p.closing>10000).sort((a,b)=>b.closing-a.closing);
+  const highRisk=parties.filter(p=>p.fifo.maxOverdueDays>120&&p.fifo.maxOverdueDays<=180&&p.closing>10000);
+  const watch=parties.filter(p=>p.fifo.maxOverdueDays>90&&p.fifo.maxOverdueDays<=120&&p.closing>10000);
+  
+  const wb=XLSX.utils.book_new();
+  
+  const fmtRow=(p,i)=>[i+1,p.name,p.closing,p.fifo.outstandingAmount,p.fifo.maxOverdueDays,p.ecl,p.lastReceiptDate?fmtDate(p.lastReceiptDate):'Never'];
+  
+  if(doubtful.length>0){
+    const d=[['DOUBTFUL DEBT (>180 days)'],['#','Party','Closing','Outstanding','Max Days','ECL','Last Receipt']];
+    doubtful.forEach((p,i)=>d.push(fmtRow(p,i)));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d),'Doubtful');
+  }
+  if(highRisk.length>0){
+    const d=[['HIGH RISK (121-180 days)'],['#','Party','Closing','Outstanding','Max Days','ECL','Last Receipt']];
+    highRisk.forEach((p,i)=>d.push(fmtRow(p,i)));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d),'High Risk');
+  }
+  if(watch.length>0){
+    const d=[['WATCH LIST (91-120 days)'],['#','Party','Closing','Outstanding','Max Days','ECL','Last Receipt']];
+    watch.forEach((p,i)=>d.push(fmtRow(p,i)));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d),'Watch');
+  }
+  
+  XLSX.writeFile(wb,'Risk_Parties_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+
+function exportECL(){
+  const parties=window._parties||[];
+  const wb=XLSX.utils.book_new();
+  
+  const matrix=[
+    {label:'0-30 days',rate:0,key:'current'},
+    {label:'31-60 days',rate:0.5,key:'b3060'},
+    {label:'61-90 days',rate:2,key:'b6090'},
+    {label:'91-120 days',rate:5,key:'b90120'},
+    {label:'121-180 days',rate:15,key:'b120180'},
+    {label:'181-365 days',rate:50,key:'b180365'},
+    {label:'>365 days',rate:100,key:'over365'}
+  ];
+  
+  const d=[
+    ['ECL PROVISION SCHEDULE (Ind AS 109)'],
+    ['CA Akash Agarwal · Maars & Associates'],
+    ['Cut-off',fmtDate(window._cutoff)],
+    [''],
+    ['MATRIX','Provision Rate','Outstanding','ECL']
+  ];
+  let totOut=0,totEcl=0;
+  for(const m of matrix){
+    let bktTotal=0;
+    for(const p of parties)bktTotal+=p.fifo.buckets[m.key].amount;
+    const ecl=bktTotal*(m.rate/100);
+    totOut+=bktTotal;totEcl+=ecl;
+    d.push([m.label,m.rate+'%',bktTotal,ecl]);
+  }
+  d.push(['TOTAL','',totOut,totEcl]);
+  d.push(['']);
+  d.push(['PARTY-WISE ECL']);
+  d.push(['Party','0-30','31-60','61-90','91-120','121-180','181-365','>365','Total Outstanding','ECL']);
+  parties.filter(p=>p.fifo.outstandingAmount>0).forEach(p=>{
+    const b=p.fifo.buckets;
+    d.push([p.name,b.current.amount,b.b3060.amount,b.b6090.amount,b.b90120.amount,b.b120180.amount,b.b180365.amount,b.over365.amount,p.fifo.outstandingAmount,p.ecl]);
+  });
+  
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d),'ECL Provision');
+  XLSX.writeFile(wb,'ECL_Provision_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+
+// ========== FILE DROP ==========
+const fd=document.getElementById('dropLedger');
+fd.addEventListener('dragover',e=>{e.preventDefault();fd.classList.add('dragover')});
+fd.addEventListener('dragleave',()=>fd.classList.remove('dragover'));
+fd.addEventListener('drop',e=>{
+  e.preventDefault();
+  fd.classList.remove('dragover');
+  const i=fd.querySelector('input[type="file"]');
+  i.files=e.dataTransfer.files;
+  i.dispatchEvent(new Event('change'));
+});
+fd.querySelector('input[type="file"]').addEventListener('change',e=>{
+  if(e.target.files[0]){
+    fd.classList.add('loaded');
+    fd.querySelector('.status').style.display='block';
+    fd.querySelector('.label').textContent='✓ '+e.target.files[0].name;
+  }
+});
+</script>
+</body>
+</html>
